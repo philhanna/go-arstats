@@ -14,6 +14,8 @@ Options:
   -g, --game=GAMENAME	Name of game for which statistics are desired
                         (Default is most recently played game)
   -l, --list            List the names of all games played
+      --todropbox       Copy the configuration to $DROPBOX/gnome-games/aisleriot
+      --fromdropbox     Restore the configuration from $DROPBOX/gnome-games/aisleriot
 
 Output includes:
   - Game name
@@ -27,6 +29,17 @@ Output includes:
   - Number of wins to next higher percent
   - Number of losses to next lower percent
 ```
+## Sharing statistics with Dropbox
+
+Set `DROPBOX` to the absolute path of your local Dropbox folder. Close
+Aisleriot before copying. On the first computer, run `arstats --todropbox`.
+Once Dropbox has synced, run `arstats --fromdropbox` on the other computer.
+
+Use each command on its own. It replaces the entire destination file,
+including preferences and statistics. It does not merge game histories.
+If the source is missing or empty, the destination is left untouched.
+The local file is normally `$HOME/.config/gnome-games/aisleriot` on Linux.
+
 ## Installation
 ```bash
 cd /tmp

@@ -48,6 +48,49 @@ func DefaultFileName() string {
 	return filepath.Join(configDir, "gnome-games", "aisleriot")
 }
 
+// CopyDropboxConfig copies the entire Aisleriot file to Dropbox, or restores
+// it to the local configuration directory when toDropbox is false.
+func CopyDropboxConfig(toDropbox bool) error {
+	root := os.Getenv("DROPBOX")
+	if !filepath.IsAbs(root) {
+		return fmt.Errorf("set DROPBOX to the absolute path of your Dropbox folder")
+	}
+	src, dst := DefaultFileName(), filepath.Join(root, "gnome-games", "aisleriot")
+	if !filepath.IsAbs(src) {
+		return fmt.Errorf("cannot determine the local configuration directory")
+	}
+	if !toDropbox {
+		src, dst = dst, src
+	}
+
+	// Keep comments and unknown settings, and never truncate the destination
+	// if reading or writing the new file fails.
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if len(data) == 0 {
+		return fmt.Errorf("refusing to copy empty configuration file %q", src)
+	}
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".aisleriot-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), dst)
+}
+
 // GameList returns all game names from the Recent list, or nil if none.
 func (r *IniRepository) GameList() []string {
 	item := r.sections[headerSection][recentItem]

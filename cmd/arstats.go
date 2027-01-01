@@ -16,6 +16,8 @@ func main() {
 	var (
 		listFlag    bool
 		gameNameArg string
+		toDropbox   bool
+		fromDropbox bool
 	)
 
 	flag.Usage = func() {
@@ -28,6 +30,8 @@ Options:
   -g, --game=GAMENAME	Name of game for which statistics are desired
                         (Default is most recently played game)
   -l, --list            List the names of all games played
+      --todropbox       Copy the configuration to $DROPBOX/gnome-games/aisleriot
+      --fromdropbox     Restore the configuration from $DROPBOX/gnome-games/aisleriot
 
 Output includes:
   - Game name
@@ -46,7 +50,20 @@ Output includes:
 	flag.BoolVar(&listFlag, "list", false, "List all games played")
 	flag.StringVar(&gameNameArg, "g", "", "Game name")
 	flag.StringVar(&gameNameArg, "game", "", "Game name")
+	flag.BoolVar(&toDropbox, "todropbox", false, "Copy configuration to Dropbox")
+	flag.BoolVar(&fromDropbox, "fromdropbox", false, "Restore configuration from Dropbox")
 	flag.Parse()
+
+	// A restore must work even if there is no local configuration yet.
+	if toDropbox || fromDropbox {
+		if flag.NFlag() != 1 || flag.NArg() != 0 {
+			log.Fatal("use --todropbox or --fromdropbox on its own")
+		}
+		if err := inifile.CopyDropboxConfig(toDropbox); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
 	// Wire the secondary adapter to the port and build the service.
 	repo, err := inifile.NewIniRepository()

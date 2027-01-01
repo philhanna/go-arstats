@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var testdata string
@@ -35,6 +36,42 @@ func TestDefaultFileName(t *testing.T) {
 	assert.NotNil(t, filename)
 	assert.NotEmpty(t, filename)
 	assert.Contains(t, filename, username)
+}
+
+func TestCopyDropboxConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("APPDATA", home)
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("DROPBOX", t.TempDir())
+	local := DefaultFileName()
+	remote := filepath.Join(os.Getenv("DROPBOX"), "gnome-games", "aisleriot")
+	data := []byte("# keep this comment\n[Aisleriot Config]\nRecent=spider;\n")
+
+	require.NoError(t, os.MkdirAll(filepath.Dir(remote), 0700))
+	require.NoError(t, os.WriteFile(remote, data, 0600))
+	require.NoError(t, CopyDropboxConfig(false))
+	got, err := os.ReadFile(local)
+	require.NoError(t, err)
+	assert.Equal(t, data, got)
+
+	updated := []byte("[Aisleriot Config]\nRecent=freecell;\n")
+	require.NoError(t, os.WriteFile(local, updated, 0600))
+	require.NoError(t, CopyDropboxConfig(true))
+	got, err = os.ReadFile(remote)
+	require.NoError(t, err)
+	assert.Equal(t, updated, got)
+
+	require.NoError(t, os.WriteFile(remote, nil, 0600))
+	assert.Error(t, CopyDropboxConfig(false))
+	require.NoError(t, os.Remove(remote))
+	assert.Error(t, CopyDropboxConfig(false))
+	got, err = os.ReadFile(local)
+	require.NoError(t, err)
+	assert.Equal(t, updated, got)
+
+	t.Setenv("DROPBOX", "")
+	assert.Error(t, CopyDropboxConfig(true))
 }
 
 func TestParseData(t *testing.T) {
